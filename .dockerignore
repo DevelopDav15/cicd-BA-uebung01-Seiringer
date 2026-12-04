@@ -1,0 +1,15 @@
+# Build-Ergebnisse (werden im Container neu gebaut)
+target/
+
+# Git, CI und Doku
+.git/
+.github/
+docs/
+Claude outputs/
+*.md
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
