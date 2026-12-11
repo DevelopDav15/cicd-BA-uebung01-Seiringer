@@ -91,7 +91,7 @@ jobs:
           path: target/site/jacoco/
 
   docker:
-    name: Docker Image (build & export)
+    name: Docker Image (build, scan & export)
     needs: [build, sonar]
     runs-on: ubuntu-latest
     env:
@@ -121,6 +121,40 @@ jobs:
 
       - name: Smoke test (run container once)
         run: docker run --rm local/ci-cd-uebung:${{ steps.vars.outputs.short_sha }}
+
+      - name: Trivy image scan (JSON report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: local/ci-cd-uebung:${{ steps.vars.outputs.short_sha }}
+          format: json
+          output: trivy-image-report.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: false
+          exit-code: '0'   # nur berichten, Build nicht abbrechen
+
+      - name: Grype image scan (JSON report)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: local/ci-cd-uebung:${{ steps.vars.outputs.short_sha }}
+          output-format: json
+          output-file: grype-image-report.json
+          severity-cutoff: high
+          only-fixed: false
+          fail-build: false  # nur berichten, Build nicht abbrechen
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-image-report-${{ steps.vars.outputs.short_sha }}
+          path: trivy-image-report.json
+
+      - name: Upload Grype report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: grype-image-report-${{ steps.vars.outputs.short_sha }}
+          path: grype-image-report.json
 
       - name: Save image as tar
         run: docker save local/ci-cd-uebung:${{ steps.vars.outputs.short_sha }} -o image-${{ steps.vars.outputs.short_sha }}.tar
